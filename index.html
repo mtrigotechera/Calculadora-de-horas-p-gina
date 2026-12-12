@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Horas complementarias y nómina</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Horas complementarias y nómina</h1>
+  
+
+  <section class="card">
+    <h2>1. Turnos</h2>
+    <label for="turnos">Un turno por línea: AAAA-MM-DD HH:MM HH:MM [descanso en minutos]</label>
+    <textarea id="turnos" spellcheck="false"></textarea>
+    <div class="grid">
+      <div><label for="mes">Mes a calcular</label><input id="mes" type="month"></div>
+    </div>
+    <div class="row">
+      <button id="calc">Calcular</button>
+      <button id="recargar" class="sec" type="button">Cargar horas.txt</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>2. Ajustes del contrato y la nómina</summary>
+      <form id="ajustes" class="grid" onsubmit="return false">
+        <div><label>Horas por semana</label><input name="horas_semana" type="number" step="0.01"></div>
+        <div><label>Salario mensual (€)</label><input name="salario_mensual" type="number" step="0.01"></div>
+        <div><label>Prorrata pagas (%)</label><input name="prorrata_pagas" type="number" step="0.01"></div>
+        <div><label>Precio hora complementaria (€)</label><input name="precio_compl" type="number" step="0.01"></div>
+        <div><label>Transporte por día (€)</label><input name="transporte_dia" type="number" step="0.01"></div>
+        <div><label>Manutención por día (€)</label><input name="manutencion_dia" type="number" step="0.001"></div>
+        <div><label>Seguro conv. col. por día (€)</label><input name="seguro_dia" type="number" step="0.001"></div>
+        <div><label>Seguridad Social (%)</label><input name="seguridad_social" type="number" step="0.01"></div>
+        <div><label>IRPF (%)</label><input name="irpf" type="number" step="0.01"></div>
+        <div><label>Fecha de alta (si empezaste a mitad de mes)</label><input name="fecha_alta" type="date"></div>
+      </form>
+      
+    </details>
+  </section>
+
+  <div id="out"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
