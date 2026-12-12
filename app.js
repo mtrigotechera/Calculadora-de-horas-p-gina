@@ -129,4 +129,78 @@ function calcular(texto, mesTxt, ajustes) {
     liquido: r2(devengado - deducir),
   };
 }
+// INTERFAZ
+const $ = id => document.getElementById(id);
+const fmt = x => Number(x).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const celda = v => (typeof v === "number" ? fmt(v) : esc(v));
 
+function tabla(cab, filas) {
+  const cuerpo = filas.map(f => `<tr${f.tot ? ' class="tot"' : ""}>${f.c.map(c => `<td>${celda(c)}</td>`).join("")}</tr>`).join("");
+  return `<div class="scroll"><table><thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${cuerpo}</tbody></table></div>`;
+}
+
+function pintar(r) {
+  const avisos = (r.avisos || []).map(a => `<p class="warn">⚠ ${esc(a)}</p>`).join("");
+  if (!r.ok) {
+    $("out").innerHTML = `<div class="card">${avisos}<p>${esc(r.error)}</p></div>`;
+    return;
+  }
+  const h = r.horas, p = r.periodo;
+  let html = avisos ? `<div class="card">${avisos}</div>` : "";
+
+  html += `<div class="card"><h2>Líquido a percibir (estimado)</h2><div class="big">${fmt(r.liquido)} €</div>
+    <p class="note">${fmt(h.trabajadas)} h trabajadas · ${fmt(h.complementarias)} h complementarias${p.dias_periodo !== p.dias_mes ? ` · periodo del ${p.primer_dia} al ${p.dias_mes}` : ""}</p>
+    ${r.aviso_limite ? `<p class="warn">⚠ Superas el 30% de las horas contratadas (${fmt(h.tope)} h): revisa si son pactadas o voluntarias.</p>` : ""}</div>`;
+
+  html += `<div class="card"><h2>Turnos</h2>` + tabla(
+    ["Fecha", "Día", "Inicio", "Fin", "Descanso", "Horas", "Sem."],
+    r.turnos.map(t => ({ c: [t.fecha, t.dia, t.ini, t.fin, t.desc ? t.desc + " min" : "-", t.horas, String(t.semana)] }))
+      .concat([{ tot: 1, c: ["TOTAL", "", "", "", "", h.trabajadas, ""] }])) + `</div>`;
+
+  html += `<div class="card"><h2>Resumen por semana</h2>` + tabla(
+    ["Semana", "Trabajadas", "Contrato", "Diferencia"],
+    r.semanas.map(s => ({ c: [String(s.semana), s.horas, s.contrato, (s.horas - s.contrato >= 0 ? "+" : "") + fmt(s.horas - s.contrato)] }))) +
+    `<p class="note">Las semanas partidas entre dos meses solo cuentan los días de este mes.</p></div>`;
+
+  html += `<div class="card"><h2>Nómina estimada</h2>` + tabla(
+    ["Concepto", "Unidades", "Precio", "Devengos"],
+    r.devengos.map(d => ({ c: d }))
+      .concat([{ tot: 1, c: ["TOTAL DEVENGADO", "", "", r.total_devengado] }])) +
+    `<div style="height:12px"></div>` + tabla(
+    ["Retenciones", "Importe"],
+    r.retenciones.map(x => ({ c: x }))
+      .concat([{ c: ["TOTAL A DEDUCIR", r.total_deducir] }, { tot: 1, c: ["LÍQUIDO A PERCIBIR", r.liquido] }])) +
+    `<p class="note">Cálculo orientativo: puede diferir unos céntimos de tu nómina real.</p></div>`;
+
+  $("out").innerHTML = html;
+}
+
+function guardar() {
+  try { localStorage.setItem("calc-turnos", $("turnos").value); } catch (e) {}
+}
+
+function iniciar() {
+  const hoy = new Date();
+  $("mes").value = hoy.getFullYear() + "-" + pad(hoy.getMonth() + 1);
+  for (const [k, v] of Object.entries(AJUSTES)) {
+    if ($("ajustes").elements[k]) $("ajustes").elements[k].value = v;
+  }
+  try { $("turnos").value = localStorage.getItem("calc-turnos") || ""; } catch (e) {}
+
+  $("calc").addEventListener("click", () => {
+    guardar();
+    const ajustes = Object.fromEntries(new FormData($("ajustes")));
+    pintar(calcular($("turnos").value, $("mes").value, ajustes));
+  });
+  $("turnos").addEventListener("input", guardar);
+  $("cargar").addEventListener("click", () => $("archivo").click());
+  $("archivo").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    if (f) { $("turnos").value = await f.text(); guardar(); }
+    e.target.value = "";
+  });
+}
+
+if (typeof document !== "undefined") iniciar();
+if (typeof module !== "undefined") module.exports = { calcular };
